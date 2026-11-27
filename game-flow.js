@@ -110,7 +110,7 @@ function updateModeUI() {
     const mode = gameModeSel.value;
     const hotTake = mode === 'hotTake';
     for (const id of ['mainWordLabel', 'phrase', 'impostorSettings', 'specialRoleSettings', 'manualModeNotes', 'otherRoleSettings', 'setupNotes']) {
-        document.getElementById(id).style.display = hotTake ? 'none' : '';
+        document.getElementById(id).style.display = hotTake ? 'none' : id === 'impostorSettings' ? 'flex' : '';
     }
     bluffHintContainer.style.display = mode === 'bluff' ? 'block' : 'none';
     questionContainer.style.display = mode === 'question' ? 'block' : 'none';

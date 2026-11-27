@@ -215,7 +215,7 @@ test('Hot Take requires a question and restores controls when switching modes', 
     assert.equal(f.get('impostorSettings').style.display, 'none');
     assert.equal(f.get('hotTakeContainer').style.display, 'block');
     f.get('gameMode').value = 'question'; f.run('updateModeUI()');
-    assert.equal(f.get('impostorSettings').style.display, '');
+    assert.equal(f.get('impostorSettings').style.display, 'flex');
     assert.equal(f.get('hotTakeContainer').style.display, 'none');
     assert.equal(f.get('questionContainer').style.display, 'block');
 });
