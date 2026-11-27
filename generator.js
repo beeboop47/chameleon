@@ -30,7 +30,10 @@ Output {"phrase":"...","impostorPhrase":"...","hostRequirementsMet":true,"playab
         bluff: `Generate one shared word or phrase and a brief sideways hint. The hint should provide a plausible association without giving away the word, its synonym, or its defining feature. Keep the hint intact, with natural capitalization. Output {"phrase":"...","hint":"...","hostRequirementsMet":true,"playable":true}.`,
         question: `Generate two independently answerable, subjective questions on the same topic with the same answer type. Their answers should plausibly overlap, but the questions must ask meaningfully different things.
 Vary the relationship: memories, associations, respect, curiosity, opinions, and experiences; do not always use favourite versus least favourite. Do not paraphrase the same question. Keep game roles and secrecy out of both questions. Default to open-ended questions rather than yes/no.
-Output {"innocentQuestion":"...?","impostorQuestion":"...?","hostRequirementsMet":true,"playable":true}.`
+Output {"innocentQuestion":"...?","impostorQuestion":"...?","hostRequirementsMet":true,"playable":true}.`,
+        hotTake: `Generate ONE shared, open-ended question for Hot Take. Everyone will answer it privately; one answer will be selected at random and the group must guess its author.
+Invite personal opinions, unexpected preferences, or playful disagreements that can produce distinctive answers. Unless the host requests otherwise, favour a question answerable in a sentence. Do not ask for a player's name or identifying information that would immediately reveal the author. Do not generate answers or a second question.
+Output {"question":"...?","hostRequirementsMet":true,"playable":true}.`
     };
     return common + '\n\nMODE RULES:\n' + (modes[mode] || modes.word);
 }
@@ -41,7 +44,8 @@ function validateGeneration(raw, mode) {
     if (!content || typeof content !== 'object' || Array.isArray(content)) throw new Error('The response must be a JSON object.');
     if (typeof content.error === 'string') throw new Error(content.error.slice(0, 240));
     if (content.hostRequirementsMet !== true || content.playable !== true) throw new Error('The content did not pass the host-instruction and playability checks.');
-    const fields = mode === 'question' ? ['innocentQuestion', 'impostorQuestion']
+    const fields = mode === 'hotTake' ? ['question']
+        : mode === 'question' ? ['innocentQuestion', 'impostorQuestion']
         : mode === 'wordImpostor' ? ['phrase', 'impostorPhrase']
         : mode === 'bluff' ? ['phrase', 'hint'] : ['phrase'];
     const result = {};
@@ -108,7 +112,9 @@ async function generateForCurrentMode(manualHint = '') {
                 continue;
             }
             // Write only a complete, validated result. Failed attempts leave all fields intact.
-            if (mode === 'question') {
+            if (mode === 'hotTake') {
+                document.getElementById('hotTakeQuestion').value = result.question;
+            } else if (mode === 'question') {
                 document.getElementById('questionNonImpostor').value = result.innocentQuestion;
                 document.getElementById('questionImpostor').value = result.impostorQuestion;
             } else {

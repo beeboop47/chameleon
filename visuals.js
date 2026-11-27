@@ -1,6 +1,7 @@
 // Small, local vector illustrations: no image requests during private play.
 function gameArt(kind) {
     const drawings = {
+        hotTake: '<path d="M45 5c6 20-11 21-7 35 3-9 13-11 17-20 17 20 16 39-1 47-21 10-42-8-35-27 2 7 6 9 8 9-6-19 13-24 18-44z"/><path d="M46 44c-13 13-9 24 1 24 12 0 14-15 5-22 0 7-5 8-6 10"/>',
         handoff: '<rect x="25" y="5" width="38" height="64" rx="8"/><path d="M39 12h10M39 62h10M9 35h18m-7-7 7 7-7 7M61 35h18m-7-7 7 7-7 7"/><path d="m37 36 6 6 10-13"/>',
         card: '<rect x="16" y="13" width="38" height="52" rx="7" transform="rotate(-12 35 39)"/><rect x="32" y="8" width="38" height="52" rx="7" fill="#0b172b"/><path d="M43 25h16M43 32h11"/><path d="m45 45 5 5 9-11"/>',
         ballot: '<path d="m29 28-8-15 25-9 13 25M37 15l6 6 6-10"/><path d="M14 34h60v32H14zM14 34l11-10h38l11 10M32 34h24"/><path d="m34 49 7 7 13-14"/>',

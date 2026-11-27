@@ -8,7 +8,7 @@ function playerName(index) {
 }
 
 function startVoting() {
-    if (!allViewed || votingActive) return;
+    if (!allViewed || votingActive || roundWords?.mode === 'hotTake') return;
     votingActive = true;
     ballots = [];
     voterIndex = 0;
@@ -108,13 +108,19 @@ function showVoteResults() {
 
 function updateModeUI() {
     const mode = gameModeSel.value;
+    const hotTake = mode === 'hotTake';
+    for (const id of ['mainWordLabel', 'phrase', 'impostorSettings', 'specialRoleSettings', 'manualModeNotes', 'otherRoleSettings', 'setupNotes']) {
+        document.getElementById(id).style.display = hotTake ? 'none' : '';
+    }
     bluffHintContainer.style.display = mode === 'bluff' ? 'block' : 'none';
     questionContainer.style.display = mode === 'question' ? 'block' : 'none';
+    document.getElementById('hotTakeContainer').style.display = hotTake ? 'block' : 'none';
     document.getElementById('wordImpostorContainer').style.display = mode === 'wordImpostor' ? 'block' : 'none';
     const descriptions = {
         word: ['Classic Word', 'One shared word. The impostor has to bluff without seeing it.', 'card'],
         wordImpostor: ['Word Impostor', 'Two similar words. Everyone thinks they belong. Describe yours and listen for the difference.', 'pair'],
         question: ['Question', 'Answer in private. Compare the answers and spot who had a different question.', 'discussion'],
+        hotTake: ['Hot Take', 'One shared question. One anonymous answer. Can you work out who wrote it?', 'hotTake'],
         bluff: ['Bluff', 'The impostor gets a sideways hint. Can they talk their way through?', 'card']
     };
     const [title, description, art] = descriptions[mode] || descriptions.word;
@@ -122,6 +128,11 @@ function updateModeUI() {
 }
 
 function validateRoundSetup() {
+    if (gameModeSel.value === 'hotTake') {
+        if (document.getElementById('hotTakeQuestion').value.trim()) return true;
+        alert('Enter a question for everyone, or generate one, before starting Hot Take.');
+        return false;
+    }
     if (gameModeSel.value !== 'wordImpostor') return true;
     const phrase = document.getElementById('phrase').value.trim();
     const decoy = document.getElementById('impostorPhrase').value.trim();

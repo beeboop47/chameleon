@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 test('Page loads a consistent version of all local scripts and styles', () => {
     const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     const assets = [...html.matchAll(/(?:src|href)="([^"?]+\.(?:js|css))\?v=([^"]+)"/g)];
-    assert.equal(assets.length, 5);
+    assert.equal(assets.length, 6);
     assert.equal(new Set(assets.map(match => match[2])).size, 1);
     assets.forEach(match => assert(fs.existsSync(path.join(root, match[1]))));
 });
@@ -47,7 +47,7 @@ function fixture() {
         window: {}, alert: message => alerts.push(message), confirm: () => false,
         AbortSignal, fetch: () => { throw new Error('Live API calls are disabled in tests.'); }
     });
-    for (const file of ['visuals.js', 'game.js', 'generator.js', 'game-flow.js']) {
+    for (const file of ['visuals.js', 'game.js', 'generator.js', 'hot-take.js', 'game-flow.js']) {
         vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
     }
     const run = code => vm.runInContext(code, context);
@@ -185,4 +185,109 @@ test('Generation failure stops start; key failures are not retried or exposed', 
     f.context.fetch = async () => { calls++; return { ok: false, status: 401 }; };
     await assert.rejects(f.run('generateForCurrentMode()'), /key was not accepted/);
     assert.equal(calls, 1); assert(!f.get('generationStatus').textContent.includes('test-only-placeholder'));
+});
+
+async function collectHotTake(answers = ['Pineapple pizza', 'Reality TV', 'Coffee', 'Football']) {
+    const f = fixture();
+    f.wordSetup(); // Deliberately leave manual special-role settings selected.
+    f.get('gameMode').value = 'hotTake';
+    f.get('hotTakeQuestion').value = 'What popular thing do you secretly dislike?';
+    f.run('updateModeUI(); pickFromArray = choices => choices[1];');
+    await f.click('startBtn');
+    for (let index = 0; index < answers.length; index++) {
+        const card = await f.reveal(index);
+        assert(card.includes('What popular thing do you secretly dislike?'));
+        assert(!card.includes('Role</div>'));
+        f.get('hotTakeAnswer').value = answers[index];
+        const submit = f.get('submitHotTakeAnswer');
+        await submit.click();
+        await submit.click(); // An old click must not submit for the next player.
+        assert.equal(f.run('players.filter(player => player.answer !== null).length'), index + 1);
+        assert(!f.get('word').innerHTML.includes(answers[index]));
+    }
+    return f;
+}
+
+test('Hot Take requires a question and restores controls when switching modes', async () => {
+    const f = fixture();
+    f.get('gameMode').value = 'hotTake'; f.run('updateModeUI()');
+    await f.click('startBtn'); assert.equal(f.run('roundWords'), null);
+    assert.equal(f.get('impostorSettings').style.display, 'none');
+    assert.equal(f.get('hotTakeContainer').style.display, 'block');
+    f.get('gameMode').value = 'question'; f.run('updateModeUI()');
+    assert.equal(f.get('impostorSettings').style.display, '');
+    assert.equal(f.get('hotTakeContainer').style.display, 'none');
+    assert.equal(f.get('questionContainer').style.display, 'block');
+});
+
+test('Hot Take ignores roles, requires nonblank answers, and hides each handoff', async () => {
+    const f = fixture(); f.wordSetup();
+    f.get('gameMode').value = 'hotTake'; f.get('hotTakeQuestion').value = 'Your hot take?';
+    await f.click('startBtn');
+    assert(f.run("roles.every(role => role === 'normal')"));
+    assert.equal(f.run('currentSeerRoundMode'), null);
+    const card = await f.reveal(0); assert(card.includes('Your hot take?'));
+    f.get('hotTakeAnswer').value = '   '; await f.click('submitHotTakeAnswer');
+    assert.equal(f.run('current'), 0); assert.equal(f.run('players[0].answer'), null);
+    assert(f.get('hotTakeAnswerError').textContent.includes('Write an answer'));
+    f.get('hotTakeAnswer').value = 'Secret answer'; await f.click('submitHotTakeAnswer');
+    assert.equal(f.run('current'), 1);
+    assert(!f.get('word').innerHTML.includes('Secret answer'));
+    assert(f.get('word').innerHTML.includes('Pass the phone to'));
+});
+
+test('Hot Take shows one anonymous answer, keeps its author stable, and rewards a correct group guess', async () => {
+    const f = await collectHotTake();
+    assert.equal(f.run('hotTakeRound.stage'), 'sharing');
+    assert.equal(f.run('hotTakeRound.author'), 1);
+    assert.equal(f.get('end').style.display, 'none');
+    f.run('startVoting()'); assert(!f.run('votingActive'));
+    f.run('updatePlay()'); assert.equal(f.run('hotTakeRound.author'), 1);
+    await f.click('showHotTake');
+    const card = f.get('word').innerHTML;
+    assert(card.includes('Reality TV')); assert(!card.includes('Pineapple pizza'));
+    assert(!card.includes('written by')); assert.equal(f.get('summaryContainer').innerHTML, '');
+    assert.equal(f.get('hotTakeChoices').children.length, 4);
+    await f.get('hotTakeChoices').children[1].click();
+    await f.click('confirmHotTakeGuess');
+    assert(f.get('word').innerHTML.includes('The group wins!'));
+    assert(f.get('word').innerHTML.includes('written by B'));
+    assert.equal(f.run('hotTakeRound.stage'), 'complete');
+});
+
+test('Hot Take reveals the winner after a wrong guess and supports another round', async () => {
+    const f = await collectHotTake(); await f.click('showHotTake');
+    const options = f.get('hotTakeChoices').children;
+    await options[0].click(); const staleConfirm = f.get('confirmHotTakeGuess');
+    await options[2].click(); await staleConfirm.click();
+    assert.equal(f.run('hotTakeRound.stage'), 'guessing');
+    await f.click('confirmHotTakeGuess');
+    assert(f.get('word').innerHTML.includes('B wins!'));
+    assert(f.get('word').innerHTML.includes('You guessed C'));
+    await f.click('backToSetup');
+    assert.equal(f.run('hotTakeRound'), null); assert.equal(f.get('word').innerHTML, '');
+    await f.click('startBtn');
+    assert.equal(f.run('hotTakeRound.stage'), 'answering');
+    assert(f.run('players.every(player => player.answer === null)'));
+});
+
+test('Identical answers accept either matching author; supplied text is escaped', async () => {
+    const f = await collectHotTake(['<b>Coffee</b>', '<b>Coffee</b>', 'Sport', 'TV']);
+    await f.click('showHotTake');
+    assert(f.get('word').innerHTML.includes('&lt;b&gt;Coffee&lt;/b&gt;'));
+    assert(!f.get('word').innerHTML.includes('<b>Coffee</b>'));
+    await f.get('hotTakeChoices').children[0].click(); await f.click('confirmHotTakeGuess');
+    assert(f.get('word').innerHTML.includes('The group wins!'));
+    assert(f.get('word').innerHTML.includes('wrote the same answer'));
+});
+
+test('Hot Take generation requests one question and leaves other modes’ fields intact', async () => {
+    const f = fixture(); f.get('gameMode').value = 'hotTake';
+    f.get('phrase').value = 'Keep this word'; f.get('questionImpostor').value = 'Keep this question';
+    const requests = mockAI(f, [{ question: 'What is your most unpopular opinion about food?', hostRequirementsMet: true, playable: true }]);
+    await f.run('generateForCurrentMode()');
+    assert(requests[0].messages[0].content.includes('ONE shared, open-ended question'));
+    assert(f.get('hotTakeQuestion').value.includes('unpopular opinion'));
+    assert.equal(f.get('phrase').value, 'Keep this word');
+    assert.equal(f.get('questionImpostor').value, 'Keep this question');
 });

@@ -211,15 +211,15 @@
             footer { line-height:1.5; }
         }
     </style>
-    <link rel="stylesheet" href="atmosphere.css?v=20261120-word-impostor-2" />
+    <link rel="stylesheet" href="atmosphere.css?v=20261127-hot-take-1" />
 </head>
 
 <body>
     <div class="wrap">
         <header class="game-header"><div><div class="eyebrow">A game of little suspicions</div><h1>Find the Impostor</h1><p class="muted">One phone. A few clues. Someone doesn’t quite fit.</p></div><div id="mascot" aria-hidden="true"></div></header>
-        <div class="card" id="setup"><label>Main word or phrase</label><input id="phrase" type="text"
+        <div class="card" id="setup"><label id="mainWordLabel" for="phrase">Main word or phrase</label><input id="phrase" type="text"
                 placeholder="e.g. Tropical Fruit">
-            <div style="display:flex;gap:8px;margin-top:8px">
+            <div id="impostorSettings" style="display:flex;gap:8px;margin-top:8px">
                 <div style="flex:1"><label>Impostors</label><select id="impostorCount">
                         <option>1</option>
                         <option>2</option>
@@ -231,7 +231,7 @@
                     </select></div>
             </div>
             <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
-                <div style="flex:1"><label>Special roles (enabled for RANDOM mode)</label>
+                <div id="specialRoleSettings" style="flex:1"><label>Special roles (enabled for RANDOM mode)</label>
                     <div class="toggles" id="specialToggles"><label class="toggle"><input type="checkbox"
                                 id="enableJester" style="margin-right:8px"> Jester</label><label class="toggle"><input
                                 type="checkbox" id="enableAssassin" style="margin-right:8px"> Assassin</label><label
@@ -256,6 +256,7 @@
                         <option value="word">Classic Word</option>
                         <option value="wordImpostor">Word Impostor</option>
                         <option value="question">Question</option>
+                        <option value="hotTake">Hot Take</option>
                         <option value="bluff">Bluff</option>
                     </select>
                     <div class="mode-preview" id="modePreview"></div>
@@ -271,6 +272,11 @@
                             phrase (normally impostors and assassins) will be shown this customizable hint instead of
                             the phrase.</div>
                     </div>
+                    <div id="hotTakeContainer" style="display:none;margin-top:12px">
+                        <label for="hotTakeQuestion">Question for everyone</label>
+                        <textarea id="hotTakeQuestion" rows="2" placeholder="e.g. What popular thing do you secretly dislike?"></textarea>
+                        <div class="hint">Everyone answers privately. One answer is picked at random. Discuss, then make one group guess about who wrote it. There are no impostors or special roles.</div>
+                    </div>
                     <div id="questionContainer" style="margin-top:8px;display:none"><label>Question (for
                             non-impostors)</label><input id="questionNonImpostor" type="text"
                             placeholder="e.g. 'What's a tropical fruit?'"><label style="margin-top:8px">Impostor
@@ -282,7 +288,7 @@
                             non-impostor question and everyone's answers are revealed.</div>
                     </div>
                 </div>
-                <div style="width:220px"><label>UI</label>
+                <div id="manualModeNotes" style="width:220px"><label>UI</label>
                     <div class="muted small">Manual mode per-player customization is supported. Players will not be
                         informed if a player-specific word is used — only the host summary reveals custom words.</div>
                 </div>
@@ -308,7 +314,7 @@
                         stored by the app. If you are hosting this for others, prefer a server-side integration for
                         safety.</div>
                 </div>
-                <div style="width:220px"><label>Other Toggles</label>
+                <div id="otherRoleSettings" style="width:220px"><label>Other Toggles</label>
                     <div class="toggles"><label class="toggle"><input type="checkbox" id="lightsOut"
                                 style="margin-right:8px"> Lights out (impostors can't see fellow impostors)</label>
                     </div>
@@ -341,13 +347,14 @@
                     type="button">End Round</button></div>
             <div id="summaryContainer"></div>
         </div>
-        <footer style="margin-top:12px" class="muted">Manual mode supports host-only seer/assassin overrides and
+        <footer id="setupNotes" style="margin-top:12px" class="muted">Manual mode supports host-only seer/assassin overrides and
             per-player words. Players are not shown that a word is player-specific.</footer>
     </div>
-    <script src="visuals.js?v=20261120-word-impostor-2"></script>
-    <script src="game.js?v=20261120-word-impostor-2"></script>
-    <script src="generator.js?v=20261120-word-impostor-2"></script>
-    <script src="game-flow.js?v=20261120-word-impostor-2"></script>
+    <script src="visuals.js?v=20261127-hot-take-1"></script>
+    <script src="game.js?v=20261127-hot-take-1"></script>
+    <script src="generator.js?v=20261127-hot-take-1"></script>
+    <script src="hot-take.js?v=20261127-hot-take-1"></script>
+    <script src="game-flow.js?v=20261127-hot-take-1"></script>
 </body>
 
 </html>

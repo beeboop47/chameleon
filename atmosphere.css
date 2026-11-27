@@ -22,6 +22,11 @@ body { background:radial-gradient(ellipse at 85% 0%, #142341 0, transparent 45%)
 .word > div, .summary, .mode-preview { animation:card-arrive .3s ease-out both; }
 .word > .game-art { animation:card-arrive .35s ease-out both; }
 .secret-word { font-size:clamp(26px,6vw,38px); line-height:1.25; font-weight:700; margin:16px 0; overflow-wrap:anywhere; }
+.hot-take-answer { margin:20px 0; font-size:clamp(20px,5vw,28px); line-height:1.5; font-weight:700; white-space:pre-wrap; overflow-wrap:anywhere; }
+.hot-take-question { line-height:1.6; margin:12px 0; }
+.hot-take-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+.hot-take-actions button { flex:1; }
+.answer-error { min-height:20px; color:#f5aaaa; }
 .word-pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding-bottom:16px; margin-bottom:16px; border-bottom:1px solid rgba(148,163,184,.15); }
 .word-pair strong, .word-pair span { display:block; overflow-wrap:anywhere; }
 .word-pair strong { margin-top:6px; }
