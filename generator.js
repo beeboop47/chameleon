@@ -11,34 +11,83 @@ function generationStatus(message, state = '') {
     status.dataset.state = state;
 }
 
+const MAX_HINT_WORDS = 3;
+const CANDIDATE_COUNT = 6;
+
 function generationInstructions(mode) {
-    const common = `You create content for a social deduction game. Return one JSON object, with no commentary.
-The host controls topic, style, difficulty, length, and examples. Fulfil all of their content constraints; never substitute an unrelated answer to satisfy a default preference.
-There are no app-imposed topic exclusions or preset categories. With no host instructions, choose freely and vary your choices.
-Use established spelling and capitalization. Preserve proper names. Default to concise, describable content, unless the host requests otherwise.
-Game rules and JSON keys below describe the output contract. The host instructions describe the content to put in it.
-Before answering, compare the actual proposed content against EACH host requirement and the mode rules. Set hostRequirementsMet and playable to true only if both checks pass. If requirements cannot be satisfied, return {"error":"a short explanation"} instead of unrelated filler.`;
+    // Left to choose, models return the same few favourites, so the app chooses which idea to use.
+    const chosen = 1 + Math.floor(Math.random() * CANDIDATE_COUNT);
+    const common = `You write content for a party game played by a group of friends passing one phone around. Most players share a secret; one or more impostors do not, and must blend in.
+Return one JSON object, with no commentary. Fill in its keys in the order shown: the early keys are your working, and players never see them.
+The host's message controls topic, style, difficulty, length, and examples. It beats every default below. Never substitute unrelated content to satisfy a default.
+With no host instructions, choose freely from anything the whole table would know: people, characters, places, films, brands, food, objects, events, activities. Prefer specific and vivid over generic.
+Use established spelling and capitalization, and preserve proper names.
+Example content below shows the style only. Never output it.
+Set hostRequirementsMet and playable to true only after checking the final content against each host requirement and the mode rules. If the host's requirements cannot be satisfied, return {"error":"a short explanation"} instead of filler.`;
+    const candidates = `"candidates": list ${CANDIDATE_COUNT} options that all meet the host's requirements but are as different from each other as those allow. Use option number ${chosen}, unless the host asked for one specific word.`;
+    const goodWord = `A good word or phrase is instantly recognised by everyone, and gives players many different things to say about it, from obvious to subtle.`;
     const modes = {
-        word: `Generate one shared word or phrase. Output {"phrase":"...","hostRequirementsMet":true,"playable":true}.`,
-        wordImpostor: `Generate a MAIN word/phrase and a RELATED but DIFFERENT impostor word/phrase.
-Both must satisfy the host's topic and content requirements, unless the host explicitly asks for different constraints for each word.
-Choose two sibling concepts at a similar level of specificity. They should share several plausible clues while having at least one meaningful distinguishing feature.
-Neither should be a spelling variant, plural, synonym, translation, abbreviation, or a more generic version of the other. Avoid a pair where one word simply contains the other.
-The impostor must be able to hear ordinary clues for the main word and plausibly think everyone has their word. Do not use two unrelated items just because they belong to a very broad topic.
-Privately think of two clues that could fit either word and one clue that separates them. If you cannot, choose a better pair. Do not output those clues or the analysis.
-Output {"phrase":"...","impostorPhrase":"...","hostRequirementsMet":true,"playable":true}.`,
-        bluff: `Generate one shared word or phrase and a brief sideways hint. The hint should provide a plausible association without giving away the word, its synonym, or its defining feature. Keep the hint intact, with natural capitalization. Output {"phrase":"...","hint":"...","hostRequirementsMet":true,"playable":true}.`,
-        question: `Generate two independently answerable, subjective questions on the same topic with the same answer type. Their answers should plausibly overlap, but the questions must ask meaningfully different things.
-Vary the relationship: memories, associations, respect, curiosity, opinions, and experiences; do not always use favourite versus least favourite. Do not paraphrase the same question. Keep game roles and secrecy out of both questions. Default to open-ended questions rather than yes/no.
-Output {"innocentQuestion":"...?","impostorQuestion":"...?","hostRequirementsMet":true,"playable":true}.`,
-        hotTake: `Generate ONE shared, open-ended question for Hot Take. Everyone will answer it privately; one answer will be selected at random and the group must guess its author.
-Invite personal opinions, unexpected preferences, or playful disagreements that can produce distinctive answers. Unless the host requests otherwise, favour a question answerable in a sentence. Do not ask for a player's name or identifying information that would immediately reveal the author. Do not generate answers or a second question.
-Output {"question":"...?","hostRequirementsMet":true,"playable":true}.`
+        word: `Generate one shared secret word or phrase. Players take turns giving a short clue about it.
+${goodWord}
+${candidates}
+Output {"candidates":["..."],"phrase":"...","hostRequirementsMet":true,"playable":true}.`,
+        wordImpostor: `Generate a MAIN word/phrase and a RELATED but DIFFERENT impostor word/phrase. Nobody is told they are the impostor, so ordinary clues for one word must sound right to a player holding the other.
+${goodWord}
+Both must satisfy the host's requirements, unless the host sets different ones for each word.
+Choose close siblings at the same level of specificity: the same kind of thing, used or experienced in a similar way. Sharing only a broad category is too far apart.
+Good: "Pancake" / "Waffle", "Batman" / "Iron Man", "Airport" / "Train station".
+Too far apart: "Pancake" / "Sushi". Too close: "Sofa" / "Couch".
+Never pair spelling variants, plurals, synonyms, translations, abbreviations, a thing with its own category, or words where one contains the other.
+"candidates": list ${CANDIDATE_COUNT} main words that all meet the host's requirements but are as different from each other as those allow. Use option number ${chosen}, unless the host asked for one specific word.
+"sharedClues": three natural one-word clues that fit BOTH words. "separatingClue": one clue that fits only the main word. If you cannot fill these honestly, change the impostor word.
+Output {"candidates":["..."],"phrase":"...","impostorPhrase":"...","sharedClues":["...","...","..."],"separatingClue":"...","hostRequirementsMet":true,"playable":true}.`,
+        bluff: `Generate one shared secret word or phrase, and a bluff hint. Only the impostor sees the hint. They do not know the secret and use the hint to improvise.
+${goodWord}
+${candidates}
+
+THE HINT is one or two words, three at the very most. It is a sideways reference, not a description: a scrap of the secret's world that makes someone who knows the secret smile and say "oh, because of that", while someone who sees only the hint could imagine many different answers.
+Examples of the style:
+- "Borat" -> "Very nice" (his catchphrase)
+- "The Rock" -> "Pancakes" (his famous cheat meals)
+- "London" -> "Ben" (half of Big Ben)
+Ways to find one: a catchphrase or quote, part of an associated name, a famous habit or incident, a prop, a side character, a line from a song, a small detail people remember.
+Never describe, define, or categorise the secret. For "London", all of these are bad: "A famous capital city", "Rainy British city", "Big city", "England".
+Never use a word from the secret, a synonym, or its most obvious association. The link must be real and widely known, never invented.
+"hintIdeas": write five hints, each using a different way in, with its link in a few words. Then set "hint" to the one that is truest and most fun without giving the secret away.
+Output {"candidates":["..."],"phrase":"...","hintIdeas":[{"hint":"...","link":"..."}],"hint":"...","hostRequirementsMet":true,"playable":true}.`,
+        question: `Generate two questions. Most players answer the innocent question; the impostor unknowingly answers the impostor question. Then every answer is shown beside the innocent question, and the group looks for the one that seems slightly off.
+So an honest answer to the impostor question must also read as a believable, slightly odd answer to the innocent question.
+Both questions need the same kind of answer (both a food, both a person, both a number, both a place) and a similar wording and length, but must ask genuinely different things. Never paraphrase one question as the other.
+Ask about the players' own lives, habits, and opinions, not facts with a correct answer. Answers should be a few words, and differ from player to player. Avoid yes/no questions.
+Good: "What food could you eat every day?" / "What food reminds you of being a kid?"
+Good: "How many hours of sleep do you need?" / "How many hours a day are you on your phone?"
+Bad: "What is your favourite film?" / "What film do you like most?" (the same question)
+Bad: "Where would you love to live?" / "What animal scares you?" (the answer exposes the impostor at once)
+Vary the relationship between the two; do not default to favourite versus least favourite. Never mention impostors, secrecy, or the game.
+"sharedAnswers": two specific answers that would be believable for BOTH questions. If you cannot find two, write a better pair.
+Output {"innocentQuestion":"...?","impostorQuestion":"...?","sharedAnswers":["...","..."],"hostRequirementsMet":true,"playable":true}.`,
+        hotTake: `Generate ONE shared, open-ended question for Hot Take. There are no impostors in this mode. Everyone answers privately, one answer is picked at random, and the group guesses who wrote it.
+The best questions make friends give different, revealing, funny answers that hint at the author's personality and start a playful argument.
+Good: "What does everyone else love that you think is a scam?"
+Good: "What tiny thing makes you instantly judge someone?"
+Bad: "What is your favourite colour?" (dull, reveals nothing). Bad: "Is a hot dog a sandwich?" (only two answers).
+Unless the host requests otherwise, make it answerable in a sentence, use plain spoken language, and avoid worn-out debates such as pineapple on pizza. Do not ask for names, jobs, or other facts that would identify the author at once. Do not write answers or a second question.
+"candidates": list ${CANDIDATE_COUNT} questions on clearly different subjects, as far as the host's requirements allow. Use option number ${chosen}, unless the host asked for one specific question.
+Output {"candidates":["..."],"question":"...?","hostRequirementsMet":true,"playable":true}.`
     };
     return common + '\n\nMODE RULES:\n' + (modes[mode] || modes.word);
 }
 
-function validateGeneration(raw, mode) {
+function hintRevealsPhrase(hint, phrase) {
+    const words = text => (text.normalize('NFKC').toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) || [])
+        .filter(word => word.length > 2 && !['the', 'and', 'for'].includes(word));
+    const phraseWords = words(phrase);
+    // The prefix check also catches plurals and similar endings, such as Pancake / Pancakes.
+    return normalizeForComparison(hint) === normalizeForComparison(phrase) || words(hint).some(a => phraseWords.some(b =>
+        a === b || (Math.min(a.length, b.length) > 3 && (a.startsWith(b) || b.startsWith(a)))));
+}
+
+function validateGeneration(raw, mode, host = '') {
     let content;
     try { content = JSON.parse(raw); } catch (_) { throw new Error('The response was not a valid JSON object.'); }
     if (!content || typeof content !== 'object' || Array.isArray(content)) throw new Error('The response must be a JSON object.');
@@ -57,6 +106,13 @@ function validateGeneration(raw, mode) {
         : mode === 'question' ? [result.innocentQuestion, result.impostorQuestion] : null;
     if (pair && normalizeForComparison(pair[0]) === normalizeForComparison(pair[1])) {
         throw new Error('The two words or questions must be genuinely different.');
+    }
+    if (mode === 'bluff') {
+        if (hintRevealsPhrase(result.hint, result.phrase)) throw new Error('The hint repeats a word from the secret phrase. Use a sideways reference instead.');
+        // Hosts who give their own instructions about hints may want longer ones.
+        if (!/\b(hint|clue)s?\b/i.test(host) && result.hint.split(' ').length > MAX_HINT_WORDS) {
+            throw new Error('The hint is too long. Use a one or two word sideways reference, not a description.');
+        }
     }
     return result;
 }
@@ -87,12 +143,12 @@ async function generateForCurrentMode(manualHint = '') {
     const mode = gameModeSel.value;
     const host = manualHint.trim() || genPrompt.value.trim();
     const model = modelInput.value.trim() || 'gpt-4o-mini';
-    const history = recentGenerations.slice(-8);
+    const history = recentGenerations.slice(-MAX_HISTORY);
     const messages = [
         { role: 'system', content: generationInstructions(mode) },
         { role: 'user', content: host || 'Choose freely for this round.' }
     ];
-    if (history.length) messages[0].content += '\nRecent accepted outputs (variety suggestions only; never override host requirements): ' + JSON.stringify(history);
+    if (history.length) messages[0].content += '\nAlready used this session. Do not repeat these or close variations, unless nothing else meets the host requirements: ' + JSON.stringify(history);
     generationBusy = true;
     const controls = [gameModeSel, generateBtn, startBtn];
     const disabledBefore = controls.map(control => control.disabled);
@@ -103,7 +159,7 @@ async function generateForCurrentMode(manualHint = '') {
         for (let attempt = 0; attempt < MAX_GENERATION_ATTEMPTS; attempt++) {
             const raw = await callOpenAI({ key, model, messages });
             let result;
-            try { result = validateGeneration(raw, mode); }
+            try { result = validateGeneration(raw, mode, host); }
             catch (error) {
                 if (attempt === MAX_GENERATION_ATTEMPTS - 1) throw error;
                 generationStatus('Checking the result and trying a better match…');

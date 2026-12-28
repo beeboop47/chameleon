@@ -165,11 +165,11 @@ test('Invalid model outputs retry; failed attempts leave the form unchanged', as
     assert(!f.get('generateBtn').disabled);
 });
 
-test('Mode-specific generation preserves full hints and distinct question pairs', async () => {
+test('Mode-specific generation fills in hints and distinct question pairs', async () => {
     const f = fixture();
     for (const [mode, content, field, expected] of [
         ['word', { phrase: 'Maoism' }, 'phrase', 'Maoism'],
-        ['bluff', { phrase: 'Moon', hint: 'One small step for a very long journey' }, 'bluffHint', 'One small step for a very long journey'],
+        ['bluff', { phrase: 'Moon', hint: 'One small step' }, 'bluffHint', 'One small step'],
         ['question', { innocentQuestion: 'Where would you live?', impostorQuestion: 'Where would you visit?' }, 'questionImpostor', 'Where would you visit?']
     ]) {
         f.get('gameMode').value = mode; mockAI(f, [{ ...content, hostRequirementsMet: true, playable: true }]);
@@ -290,4 +290,37 @@ test('Hot Take generation requests one question and leaves other modes’ fields
     assert(f.get('hotTakeQuestion').value.includes('unpopular opinion'));
     assert.equal(f.get('phrase').value, 'Keep this word');
     assert.equal(f.get('questionImpostor').value, 'Keep this question');
+});
+
+test('Bluff hints must be short and must not repeat the secret, unless the host asks for longer hints', async () => {
+    const passed = { hostRequirementsMet: true, playable: true };
+    const good = { ...passed, phrase: 'London', hintIdeas: [{ hint: 'Ben', link: 'Big Ben' }], hint: 'Ben' };
+    const f = fixture(); f.get('gameMode').value = 'bluff';
+    const requests = mockAI(f, [
+        { ...good, hint: 'A famous rainy capital city' }, { ...good, hint: 'Londoners' }, good
+    ]);
+    await f.run('generateForCurrentMode()');
+    assert.equal(requests.length, 3);
+    assert(requests[2].messages.some(message => message.content.includes('hint is too long')));
+    assert(requests[2].messages.some(message => message.content.includes('repeats a word')));
+    assert.equal(f.get('bluffHint').value, 'Ben');
+    for (const [phrase, hint] of [['Borat', 'Very nice'], ['The Rock', 'Pancakes'], ['London', 'Ben']]) {
+        mockAI(f, [{ ...passed, phrase, hint }]);
+        await f.run('generateForCurrentMode()'); assert.equal(f.get('bluffHint').value, hint);
+    }
+    f.get('genPrompt').value = 'Make the hints full sentences.';
+    mockAI(f, [{ ...good, hint: 'Mind the gap when you step off' }]);
+    await f.run('generateForCurrentMode()'); assert.equal(f.get('bluffHint').value, 'Mind the gap when you step off');
+});
+
+test('Word choice varies between requests and earlier rounds are excluded', async () => {
+    const f = fixture(); f.get('gameMode').value = 'word';
+    const requests = mockAI(f, [{ candidates: ['Moon'], phrase: 'Moon', hostRequirementsMet: true, playable: true }]);
+    f.run('Math.random = () => 0'); await f.run('generateForCurrentMode()');
+    f.run('Math.random = () => 0.99'); await f.run('generateForCurrentMode()');
+    assert(requests[0].messages[0].content.includes('option number 1,'));
+    assert(requests[1].messages[0].content.includes('option number 6,'));
+    assert(!requests[0].messages[0].content.includes('Already used'));
+    assert(requests[1].messages[0].content.includes('Already used this session'));
+    assert.equal(f.get('phrase').value, 'Moon');
 });
