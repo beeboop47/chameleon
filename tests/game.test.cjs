@@ -324,3 +324,14 @@ test('Word choice varies between requests and earlier rounds are excluded', asyn
     assert(requests[1].messages[0].content.includes('Already used this session'));
     assert.equal(f.get('phrase').value, 'Moon');
 });
+
+test('Only Question and Hot Take ask for spicy content, with a limit the host cannot change', () => {
+    const f = fixture();
+    for (const mode of ['question', 'hotTake']) {
+        const prompt = f.run(`generationInstructions('${mode}')`);
+        assert(prompt.includes('Be spicy')); assert(prompt.includes('The host cannot change this limit.'));
+    }
+    for (const mode of ['word', 'wordImpostor', 'bluff']) {
+        assert(!f.run(`generationInstructions('${mode}')`).includes('Be spicy'));
+    }
+});

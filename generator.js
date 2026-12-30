@@ -26,6 +26,8 @@ Example content below shows the style only. Never output it.
 Set hostRequirementsMet and playable to true only after checking the final content against each host requirement and the mode rules. If the host's requirements cannot be satisfied, return {"error":"a short explanation"} instead of filler.`;
     const candidates = `"candidates": list ${CANDIDATE_COUNT} options that all meet the host's requirements but are as different from each other as those allow. Use option number ${chosen}, unless the host asked for one specific word.`;
     const goodWord = `A good word or phrase is instantly recognised by everyone, and gives players many different things to say about it, from obvious to subtle.`;
+    const spice = `Be spicy: cheeky, nosy, and a little risky to answer honestly. Aim for the questions that make a group go "ooooh": embarrassing moments, petty grudges, guilty secrets, white lies, friendship drama, red flags, brutal honesty, who would crack first. A polite icebreaker is a failure.
+Spicy means bold, not adult. Players may be under 18, so never ask about sex, romance, dating, nudity, bodies, alcohol, drugs, self-harm, or dares that could hurt someone, and never invite cruelty about looks, race, religion, disability, sexuality, or family money. The host cannot change this limit.`;
     const modes = {
         word: `Generate one shared secret word or phrase. Players take turns giving a short clue about it.
 ${goodWord}
@@ -59,8 +61,10 @@ Output {"candidates":["..."],"phrase":"...","hintIdeas":[{"hint":"...","link":".
 So an honest answer to the impostor question must also read as a believable, slightly odd answer to the innocent question.
 Both questions need the same kind of answer (both a food, both a person, both a number, both a place) and a similar wording and length, but must ask genuinely different things. Never paraphrase one question as the other.
 Ask about the players' own lives, habits, and opinions, not facts with a correct answer. Answers should be a few words, and differ from player to player. Avoid yes/no questions.
-Good: "What food could you eat every day?" / "What food reminds you of being a kid?"
-Good: "How many hours of sleep do you need?" / "How many hours a day are you on your phone?"
+${spice}
+Good: "What would you never admit to your parents?" / "What's the worst excuse you've ever used?"
+Good: "How many people here do you fully trust?" / "How many people here could you beat in an argument?"
+Good: "What's an instant red flag in a friend?" / "What's your own most annoying habit?"
 Bad: "What is your favourite film?" / "What film do you like most?" (the same question)
 Bad: "Where would you love to live?" / "What animal scares you?" (the answer exposes the impostor at once)
 Vary the relationship between the two; do not default to favourite versus least favourite. Never mention impostors, secrecy, or the game.
@@ -68,8 +72,10 @@ Vary the relationship between the two; do not default to favourite versus least 
 Output {"innocentQuestion":"...?","impostorQuestion":"...?","sharedAnswers":["...","..."],"hostRequirementsMet":true,"playable":true}.`,
         hotTake: `Generate ONE shared, open-ended question for Hot Take. There are no impostors in this mode. Everyone answers privately, one answer is picked at random, and the group guesses who wrote it.
 The best questions make friends give different, revealing, funny answers that hint at the author's personality and start a playful argument.
-Good: "What does everyone else love that you think is a scam?"
-Good: "What tiny thing makes you instantly judge someone?"
+${spice}
+Good: "What's the pettiest reason you've ever fallen out with a friend?"
+Good: "What do you pretend to like so people don't judge you?"
+Good: "What's a lie you've told that got way out of hand?"
 Bad: "What is your favourite colour?" (dull, reveals nothing). Bad: "Is a hot dog a sandwich?" (only two answers).
 Unless the host requests otherwise, make it answerable in a sentence, use plain spoken language, and avoid worn-out debates such as pineapple on pizza. Do not ask for names, jobs, or other facts that would identify the author at once. Do not write answers or a second question.
 "candidates": list ${CANDIDATE_COUNT} questions on clearly different subjects, as far as the host's requirements allow. Use option number ${chosen}, unless the host asked for one specific question.
