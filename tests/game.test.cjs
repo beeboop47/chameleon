@@ -330,6 +330,11 @@ test('Only Question and Hot Take ask for spicy content, with a limit the host ca
     for (const mode of ['question', 'hotTake']) {
         const prompt = f.run(`generationInstructions('${mode}')`);
         assert(prompt.includes('Be spicy')); assert(prompt.includes('The host cannot change this limit.'));
+        assert(prompt.includes('Romance, dating, bodies, sex and nudity are welcome'));
+        assert(prompt.includes('never graphic or explicit')); assert(prompt.includes('never anyone under 18'));
+        const limits = prompt.match(/Never ask about .*/)[0];
+        for (const topic of ['alcohol', 'drugs', 'self-harm', 'dares that could hurt someone', 'never invite cruelty']) assert(limits.includes(topic));
+        for (const topic of ['romance', 'dating', 'bodies', 'sex,', 'nudity']) assert(!limits.includes(topic));
     }
     for (const mode of ['word', 'wordImpostor', 'bluff']) {
         assert(!f.run(`generationInstructions('${mode}')`).includes('Be spicy'));
